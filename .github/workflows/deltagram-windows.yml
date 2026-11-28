@@ -189,7 +189,7 @@ jobs:
           $commitGB = Get-CommitGB
           $freeGB = (Get-PSDrive C).Free / 1GB
           Write-Host ('Commit limit: {0:N1} GB; disk free: {1:N1} GB' -f $commitGB, $freeGB)
-          if ($commitGB -lt $targetGB -or $freeGB -lt 22) {
+          if ($commitGB -lt $targetGB -or $freeGB -lt 20) {
             throw 'Compiler memory or disk headroom is insufficient after pagefile allocation.'
           }
 
