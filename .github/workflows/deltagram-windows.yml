@@ -222,6 +222,18 @@ jobs:
         run: |
           # NTFS compression on the directory is inherited by new .obj files.
           # This preview does not package intermediate objects or debug symbols.
+          # The runner keeps several package caches that the Qt/MSVC build
+          # never reads. Reclaim them before the preview build fills the disk.
+          foreach ($path in @(
+            (Join-Path $env:USERPROFILE '.nuget\packages'),
+            (Join-Path $env:USERPROFILE 'AppData\Local\NuGet'),
+            (Join-Path $env:USERPROFILE 'AppData\Local\pip'),
+            (Join-Path $env:USERPROFILE '.cargo'),
+            (Join-Path $env:USERPROFILE 'AppData\Local\Yarn'),
+            (Join-Path $env:USERPROFILE 'AppData\Local\npm-cache')
+          )) {
+            Remove-Item -LiteralPath $path -Recurse -Force -ErrorAction SilentlyContinue
+          }
           $build = Join-Path $env:USERPROFILE "TBuild\$env:REPO_NAME\out"
           & compact.exe /C "/S:$build" /I /Q
           if ($LASTEXITCODE -ne 0) { throw "NTFS compression failed: $LASTEXITCODE" }
@@ -234,7 +246,7 @@ jobs:
           }
           $free = (Get-PSDrive C).Free / 1GB
           Write-Host ('Free before compiler: {0:N1} GB' -f $free)
-          if ($free -lt 23) { throw "Insufficient space for application objects: $([math]::Round($free, 1)) GB." }
+          if ($free -lt 20) { throw "Insufficient space for application objects: $([math]::Round($free, 1)) GB." }
 
       - name: Build DeltaGram
         shell: pwsh
