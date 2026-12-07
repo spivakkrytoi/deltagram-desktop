@@ -7,6 +7,8 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 */
 #include "media/player/media_player_widget.h"
 
+#include "deltagram/deltagram_music.h"
+
 #include "platform/platform_specific.h"
 #include "data/data_document.h"
 #include "data/data_session.h"
@@ -525,6 +527,11 @@ void Widget::mousePressEvent(QMouseEvent *e) {
 void Widget::mouseReleaseEvent(QMouseEvent *e) {
 	if (auto downLabels = base::take(_labelsDown)) {
 		if (_labelsOver != downLabels) {
+			return;
+		}
+		if ((_type == AudioMsgId::Type::Song)
+				&& !_lastSongFromAnotherSession) {
+			DeltaGram::Music::ShowFullPlayer(_controller);
 			return;
 		}
 		if ((_type == AudioMsgId::Type::Voice)

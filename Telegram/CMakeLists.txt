@@ -1672,6 +1672,8 @@ PRIVATE
     media/player/media_player_volume_controller.h
     media/player/media_player_widget.cpp
     media/player/media_player_widget.h
+    deltagram/deltagram_music.cpp
+    deltagram/deltagram_music.h
     media/stories/media_stories_caption_full_view.cpp
     media/stories/media_stories_caption_full_view.h
     media/stories/media_stories_controller.cpp

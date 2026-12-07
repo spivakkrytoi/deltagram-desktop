@@ -563,6 +563,31 @@ auto Instance::playlistOtherKey(not_null<const Data*> data) const
 			: 1));
 }
 
+std::vector<not_null<HistoryItem*>> Instance::playlistItems(
+		AudioMsgId::Type type,
+		int *currentIndex) {
+	auto result = std::vector<not_null<HistoryItem*>>();
+	if (currentIndex) {
+		*currentIndex = -1;
+	}
+	const auto data = getData(type);
+	if (!data || !data->playlistSlice || !data->history) {
+		return result;
+	}
+	const auto size = int(data->playlistSlice->size());
+	for (auto i = 0; i != size; ++i) {
+		if (const auto item = itemByIndex(data, i)) {
+			if (currentIndex
+				&& data->playlistIndex
+				&& (*data->playlistIndex == i)) {
+				*currentIndex = int(result.size());
+			}
+			result.push_back(item);
+		}
+	}
+	return result;
+}
+
 HistoryItem *Instance::itemByIndex(not_null<Data*> data, int index) {
 	if (!data->playlistSlice
 		|| index < 0

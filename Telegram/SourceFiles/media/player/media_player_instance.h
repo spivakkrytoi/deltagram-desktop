@@ -175,6 +175,11 @@ public:
 	[[nodiscard]] rpl::producer<> playlistChanges(
 		AudioMsgId::Type type) const;
 
+	// DeltaGram: snapshot of the current playlist for the music player.
+	[[nodiscard]] std::vector<not_null<HistoryItem*>> playlistItems(
+		AudioMsgId::Type type,
+		int *currentIndex = nullptr);
+
 	[[nodiscard]] rpl::producer<TrackState> updatedNotifier() const {
 		return _updatedNotifier.events();
 	}
