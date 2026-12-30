@@ -62,9 +62,12 @@ jobs:
       - name: Prune
         shell: bash
         run: |
+          set +e
           bash /d/t76/tdesktop/Telegram/build/libraries_prune.sh "D:/t76/Libraries/win64" tdesktop_rust/out -name '*.lib' -o -name '*.a' -o -name '*.exe' -o -name '*.h' -o -name '*.hpp' -o -name '*.inc' -o -name '*.cmake' -o -name '*.pc' -o -name '*.prl' -o -name '*.json' -o -path '*/include/*' -o -path '*/objects-*' -o -path '*/cache_keys/*' -o -path '*/patches/*' -o -path '*/nv-codec-headers/*' -o -path '*/src/wallet_engine/*' -o -path '*/Qt-*/*'
           du -sm /d/t76/Libraries/win64/* | sort -n | tail -20
-          cd /d/t76 && 7z a -mx=3 -mmt=on libs76.7z Libraries ThirdParty/rust ThirdParty/NuGet > /dev/null; ls -la
+          cd /d/t76 && 7z a -mx=3 -mmt=on libs76.7z Libraries ThirdParty/rust ThirdParty/NuGet > /dev/null 2> 7z.log
+          # 1 means warnings only: some sources are links to files the pruning removed.
+          R=$?; tail -3 7z.log; ls -la; [ $R -le 1 ] && [ "$(stat -c %s libs76.7z)" -gt 300000000 ]
       - uses: actions/upload-artifact@v4
         with:
           name: libs76
