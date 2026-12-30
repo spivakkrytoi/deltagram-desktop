@@ -1,0 +1,73 @@
+name: Desktop libraries
+on:
+  push:
+    branches: [ 'libs-7.6' ]
+permissions:
+  contents: read
+jobs:
+  libs:
+    runs-on: windows-latest
+    timeout-minutes: 358
+    defaults:
+      run:
+        shell: cmd
+    steps:
+      - name: Free disk space
+        shell: pwsh
+        run: |
+          Remove-Item "C:\Android\android-sdk","C:\Miniconda","C:\msys64","$env:USERPROFILE\.cargo","$env:USERPROFILE\.rustup","C:\ghcup","C:\cabal","C:\vcpkg","C:\ProgramData\Package Cache" -Recurse -Force -ErrorAction SilentlyContinue
+          Get-PSDrive -PSProvider FileSystem | Format-Table Name,Used,Free
+          exit 0
+      - name: Source
+        run: |
+          mkdir D:\t76\Libraries
+          git config --global user.email "you@example.com"
+          git config --global user.name "Sample"
+          git clone -q --depth 1 -b v7.6.0 https://github.com/telegramdesktop/tdesktop.git D:\t76\tdesktop || exit /b 1
+          cd /d D:\t76\tdesktop
+          git submodule update --init --recursive --depth 1 --jobs 8 cmake Telegram/ThirdParty Telegram/lib_base Telegram/lib_ui
+      - uses: Eden-CI/msvc-dev-cmd@1bd71f95d6f3d1b2b3395b335cc63bcdc90cf223
+        with:
+          arch: x64
+          sdk: 10.0.26100.0
+          toolset: 14.44
+      - name: NuGet
+        run: |
+          nuget sources Disable -Name "Microsoft Visual Studio Offline Packages"
+          nuget sources Add -Source https://api.nuget.org/v3/index.json & exit 0
+      - uses: actions/cache/restore@v4
+        with:
+          path: |
+            D:\t76\Libraries
+            D:\t76\ThirdParty
+          key: libs76-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: libs76-
+      - name: Libraries
+        id: libs
+        run: |
+          set CARGO_INCREMENTAL=0
+          set SKIP_DUMPSYMS=1
+          D:\t76\tdesktop\Telegram\build\prepare\win.bat silent
+      - name: Disk
+        if: always()
+        shell: pwsh
+        run: Get-PSDrive -PSProvider FileSystem | Format-Table Name,Used,Free
+      - uses: actions/cache/save@v4
+        if: failure()
+        with:
+          path: |
+            D:\t76\Libraries
+            D:\t76\ThirdParty
+          key: libs76-${{ github.run_id }}-${{ github.run_attempt }}
+      - name: Prune
+        shell: bash
+        run: |
+          bash /d/t76/tdesktop/Telegram/build/libraries_prune.sh "D:/t76/Libraries/win64" tdesktop_rust/out -name '*.lib' -o -name '*.a' -o -name '*.exe' -o -name '*.h' -o -name '*.hpp' -o -name '*.inc' -o -name '*.cmake' -o -name '*.pc' -o -name '*.prl' -o -name '*.json' -o -path '*/include/*' -o -path '*/objects-*' -o -path '*/cache_keys/*' -o -path '*/patches/*' -o -path '*/nv-codec-headers/*' -o -path '*/src/wallet_engine/*' -o -path '*/Qt-*/*'
+          du -sm /d/t76/Libraries/win64/* | sort -n | tail -20
+          cd /d/t76 && 7z a -mx=3 -mmt=on libs76.7z Libraries ThirdParty/rust ThirdParty/NuGet > /dev/null; ls -la
+      - uses: actions/upload-artifact@v4
+        with:
+          name: libs76
+          path: D:\t76\libs76.7z
+          compression-level: 0
+          retention-days: 5
